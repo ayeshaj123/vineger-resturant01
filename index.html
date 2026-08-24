@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vinegar Food Restaurant - Serving Plates with 72 Rotating Menus</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css">
+    <style>
+        :root {
+            --primary-color: #8B0000;
+            --secondary-color: #FFD700;
+            --accent-color: #FF6347;
+            --light-color: #FFF8DC;
+            --dark-color: #333;
+            --text-color: #555;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--light-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+        }
+
+        /* Header Styles */
+        header {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80') no-repeat center center/cover;
+            height: 100vh;
+            color: white;
+            position: relative;
+            animation: fadeIn 1.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 5%;
+            background-color: rgba(0, 0, 0, 0.8);
+            position: fixed;
+            width: 100%;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .navbar.scrolled {
+            padding: 1rem 5%;
+            background-color: var(--primary-color);
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--secondary-color);
+            animation: slideInLeft 1s ease-out;
+        }
+
+        .logo span {
+            color: white;
+        }
+
+        @keyframes slideInLeft {
+            from { transform: translateX(-100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            animation: slideInRight 1s ease-out;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .nav-links li {
+            margin-left: 2rem;
+            position: relative;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--secondary-color);
+        }
+
+        .nav-links li::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--secondary-color);
+            transition: width 0.3s;
+        }
+
+        .nav-links li:hover::after {
+            width: 100%;
+        }
+
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            background-color: white;
+            min-width: 200px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            z-index: 1;
+            border-radius: 5px;
+            overflow: hidden;
+            animation: growDown 0.3s ease-in-out forwards;
+            transform-origin: top center;
+        }
+
+        @keyframes growDown {
+            0% { transform: scaleY(0) }
+            80% { transform: scaleY(1.1) }
+            100% { transform: scaleY(1) }
+        }
+
+        .dropdown:hover .dropdown-content {
+            display: block;
+        }
+
+        .dropdown-content a {
+            color: var(--dark-color);
+            padding: 12px 16px;
+            text-decoration: none;
+            display: block;
+            transition: all 0.3s;
+        }
+
+        .dropdown-content a:hover {
+            background-color: var(--secondary-color);
+            color: white;
+            padding-left: 20px;
+        }
+
+        .hamburger {
+            display: none;
+            cursor: pointer;
+        }
+
+        .hero {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 5%;
+            animation: zoomIn 1s ease-out;
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            color: var(--secondary-color);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .hero p {
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+            max-width: 800px;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: var(--secondary-color);
+            color: var(--primary-color);
+            padding: 0.8rem 2rem;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background-color: var(--accent-color);
+            color: white;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Main Content Styles */
+        section {
+            padding: 5rem 5%;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .section-title h2 {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            display: inline-block;
+            position: relative;
+            padding-bottom: 1rem;
+        }
+
+        .section-title h2::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background-color: var(--secondary-color);
+        }
+
+        .section-title p {
+            font-size: 1.2rem;
+            margin-top: 1rem;
+            color: var(--text-color);
+        }
+
+        /* About Section */
+        .about-content {
+            display: flex;
+            align-items: center;
+            gap: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .about-text {
+            flex: 1;
+            min-width: 300px;
+            animation: slideInLeft 1s ease-out;
+        }
+
+        .about-text h3 {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .about-text p {
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .about-stats {
+            display: flex;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .stat-item h4 {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .about-image {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+            animation: slideInRight 1s ease-out;
+        }
+
+        .about-image img {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.5s;
+        }
+
+        .about-image:hover img {
+            transform: scale(1.05);
+        }
+
+        .about-image::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 5px solid var(--secondary-color);
+            border-radius: 10px;
+            top: -20px;
+            left: -20px;
+            z-index: -1;
+            transition: all 0.5s;
+        }
+
+        .about-image:hover::before {
+            top: -10px;
+            left: -10px;
+        }
+
+        /* Menu Section */
+        .menu-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .tab-btn {
+            padding: 0.8rem 2rem;
+            background-color: white;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .tab-btn:hover:not(.active) {
+            background-color: var(--light-color);
+        }
+
+        .menu-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .menu-item {
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            animation: fadeIn 1s ease-out;
+        }
+
+        .menu-item:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .menu-item-img {
+            height: 200px;
+            overflow: hidden;
+        }
+
+        .menu-item-img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .menu-item:hover .menu-item-img img {
+            transform: scale(1.1);
+        }
+
+        .menu-item-content {
+            padding: 1.5rem;
+        }
+
+        .menu-item-title {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .menu-item-title h3 {
+            color: var(--primary-color);
+            font-size: 1.3rem;
+        }
+
+        .menu-item-title span {
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+
+        .menu-item-desc p {
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* Gallery Section */
+        .gallery-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 10px;
+            height: 250px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.1);
+        }
+
+        .gallery-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .gallery-item:hover .gallery-overlay {
+            opacity: 1;
+        }
+
+        .gallery-overlay i {
+            color: white;
+            font-size: 2rem;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 10000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s;
+        }
+
+        .lightbox-content {
+            position: relative;
+            max-width: 90%;
+            max-height: 90%;
+        }
+
+        .lightbox-content img {
+            max-width: 100%;
+            max-height: 80vh;
+            border: 5px solid white;
+            border-radius: 5px;
+        }
+
+        .close-lightbox {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+
+        .lightbox-nav {
+            position: absolute;
+            top: 50%;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            transform: translateY(-50%);
+        }
+
+        .lightbox-nav button {
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            padding: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .lightbox-nav button:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        /* Awards Section */
+        .awards-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+        }
+
+        .award-card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            width: 250px;
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .award-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .award-icon {
+            font-size: 3rem;
+            color: var(--secondary-color);
+            margin-bottom: 1rem;
+        }
+
+        .award-card h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .award-card p {
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        /* Catering Section */
+        .catering-content {
+            display: flex;
+            align-items: center;
+            gap: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .catering-image {
+            flex: 1;
+            min-width: 300px;
+            position: relative;
+            animation: slideInLeft 1s ease-out;
+        }
+
+        .catering-image img {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.5s;
+        }
+
+        .catering-image:hover img {
+            transform: scale(1.05);
+        }
+
+        .catering-text {
+            flex: 1;
+            min-width: 300px;
+            animation: slideInRight 1s ease-out;
+        }
+
+        .catering-text h3 {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .catering-text p {
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .catering-features {
+            margin-top: 2rem;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .feature-icon {
+            font-size: 1.5rem;
+            color: var(--secondary-color);
+            margin-right: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .feature-text h4 {
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Recipe of the Month */
+        .recipe-container {
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-wrap: wrap;
+            animation: fadeIn 1s ease-out;
+        }
+
+        .recipe-image {
+            flex: 1;
+            min-width: 300px;
+            height: 1100px;
+            overflow: hidden;
+        }
+
+        .recipe-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s;
+        }
+
+        .recipe-container:hover .recipe-image img {
+            transform: scale(1.05);
+        }
+
+        .recipe-content {
+            flex: 1;
+            min-width: 300px;
+            padding: 2rem;
+        }
+
+        .recipe-content h3 {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .recipe-content p {
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .recipe-ingredients {
+            margin-bottom: 2rem;
+        }
+
+        .recipe-ingredients h4 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .recipe-ingredients ul {
+            list-style-position: inside;
+            margin-bottom: 1rem;
+        }
+
+        .recipe-ingredients li {
+            margin-bottom: 0.5rem;
+        }
+
+        .recipe-steps h4 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .recipe-steps ol {
+            list-style-position: inside;
+        }
+
+        .recipe-steps li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* Contact Section */
+        .contact-container {
+            display: flex;
+            gap: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .contact-info {
+            flex: 1;
+            min-width: 300px;
+            animation: slideInLeft 1s ease-out;
+        }
+
+        .contact-info h3 {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .contact-info p {
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .contact-details {
+            margin-bottom: 2rem;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .contact-icon {
+            font-size: 1.5rem;
+            color: var(--secondary-color);
+            margin-right: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .contact-text h4 {
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .social-links a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .social-links a:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-5px);
+        }
+
+        .contact-form {
+            flex: 1;
+            min-width: 300px;
+            animation: slideInRight 1s ease-out;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(139, 0, 0, 0.1);
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .submit-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .submit-btn:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Map Section */
+        #map {
+            height: 400px;
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-top: 2rem;
+            animation: fadeIn 1s ease-out;
+        }
+
+        /* Footer Styles */
+        footer {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 5rem 5% 2rem;
+        }
+
+        .footer-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-col h3 {
+            color: var(--secondary-color);
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            padding-bottom: 1rem;
+        }
+
+        .footer-col h3::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 2px;
+            background-color: var(--secondary-color);
+        }
+
+        .footer-col p {
+            margin-bottom: 1rem;
+            line-height: 1.6;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 1rem;
+        }
+
+        .footer-links a {
+            color: #ddd;
+            text-decoration: none;
+            transition: color 0.3s;
+            display: block;
+        }
+
+        .footer-links a:hover {
+            color: var(--secondary-color);
+            padding-left: 5px;
+        }
+
+        .footer-contact-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .footer-contact-icon {
+            font-size: 1.2rem;
+            color: var(--secondary-color);
+            margin-right: 1rem;
+            margin-top: 0.3rem;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Back to Top Button */
+        .back-to-top {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 50px;
+            height: 50px;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 999;
+        }
+
+        .back-to-top.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .back-to-top:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-5px);
+        }
+
+        /* Responsive Styles */
+        @media (max-width: 992px) {
+            .hero h1 {
+                font-size: 3rem;
+            }
+            
+            .hero p {
+                font-size: 1.2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .hamburger {
+                display: block;
+                font-size: 1.5rem;
+                color: white;
+            }
+
+            .nav-links {
+                position: fixed;
+                top: 80px;
+                left: -100%;
+                width: 100%;
+                height: calc(100vh - 80px);
+                background-color: var(--primary-color);
+                flex-direction: column;
+                align-items: center;
+                justify-content: flex-start;
+                padding-top: 2rem;
+                transition: all 0.5s ease;
+            }
+
+            .nav-links.active {
+                left: 0;
+            }
+
+            .nav-links li {
+                margin: 1.5rem 0;
+            }
+
+            .dropdown-content {
+                position: static;
+                display: none;
+                width: 80%;
+                margin-top: 1rem;
+                animation: none;
+            }
+
+            .dropdown:hover .dropdown-content {
+                display: none;
+            }
+
+            .dropdown.active .dropdown-content {
+                display: block;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+
+            .section-title h2 {
+                font-size: 2rem;
+            }
+
+            .about-stats {
+                flex-direction: column;
+                gap: 1rem;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .hero h1 {
+                font-size: 2rem;
+            }
+
+            .hero p {
+                font-size: 1rem;
+            }
+
+            .btn {
+                padding: 0.6rem 1.5rem;
+                font-size: 1rem;
+            }
+
+            section {
+                padding: 3rem 5%;
+            }
+
+            .section-title h2 {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* Animation Classes */
+        .animate {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s ease;
+        }
+
+        .animate.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .delay-1 {
+            transition-delay: 0.2s;
+        }
+
+        .delay-2 {
+            transition-delay: 0.4s;
+        }
+
+        .delay-3 {
+            transition-delay: 0.6s;
+        }
+
+        .delay-4 {
+            transition-delay: 0.8s;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header Section -->
+    <header id="home">
+        <nav class="navbar">
+            <div class="logo">Vinegar<span>Food</span></div>
+            <ul class="nav-links">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#about">About Us</a></li>
+                <li class="dropdown">
+                    <a href="#meals">Meals <i class="fas fa-chevron-down"></i></a>
+                    <div class="dropdown-content">
+                        <a href="#regular">Regular</a>
+                        <a href="#lunch">Lunch</a>
+                        <a href="#snacks">Snacks</a>
+                        <a href="#dessert">Dessert</a>
+                        <a href="#beverages">Beverages</a>
+                    </div>
+                </li>
+                <li><a href="#gallery">Gallery</a></li>
+                <li><a href="#awards">Awards</a></li>
+                <li><a href="#catering">Catering</a></li>
+                <li><a href="#recipe">Recipe of the Month</a></li>
+                <li><a href="#contact">Contact Us</a></li>
+                <li><a href="#feedback">Feedback</a></li>
+            </ul>
+            <div class="hamburger">
+                <i class="fas fa-bars"></i>
+            </div>
+        </nav>
+
+        <div class="hero">
+            <h1>Experience the Aroma of Excellence</h1>
+            <p>With 72 rotating menus and over 240,000 delicacies across 1000+ branches, Vinegar Food Restaurant brings you "The Serving Plates" that celebrate culinary diversity.</p>
+            <a href="#meals" class="btn">Explore Our Menu</a>
+        </div>
+    </header>
+
+    <!-- About Section -->
+    <section id="about">
+        <div class="section-title">
+            <h2>About Vinegar Food</h2>
+            <p>Discover our journey and what makes us special</p>
+        </div>
+        <div class="about-content">
+            <div class="about-text animate">
+                <h3>Our Story</h3>
+                <p>Founded several decades ago, Vinegar Food Restaurant has grown from a single location to over 1000 branches nationwide, becoming the flagship brand of JADONS Ltd. Our commitment to quality, innovation, and customer satisfaction has made us a household name in the culinary industry.</p>
+                <p>Known as "the Serving Plates," we take pride in offering 72 different rotating menus and 240,000 delicacies that showcase the rich diversity of flavors from around the world, all prepared with the finest ingredients and utmost care.</p>
+                
+                <div class="about-stats">
+                    <div class="stat-item animate delay-1">
+                        <h4>1000+</h4>
+                        <p>Branches</p>
+                    </div>
+                    <div class="stat-item animate delay-2">
+                        <h4>72</h4>
+                        <p>Rotating Menus</p>
+                    </div>
+                    <div class="stat-item animate delay-3">
+                        <h4>240K+</h4>
+                        <p>Delicacies</p>
+                    </div>
+                </div>
+            </div>
+            <div class="about-image animate delay-1">
+                <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1374&q=80" alt="Vinegar Food Restaurant Interior">
+            </div>
+        </div>
+    </section>
+
+    <!-- Menu Section -->
+    <section id="meals">
+        <div class="section-title">
+            <h2>Our Menu</h2>
+            <p>Explore our diverse culinary offerings</p>
+        </div>
+        
+        <div class="menu-tabs">
+            <button class="tab-btn active" data-category="all">All Items</button>
+            <button class="tab-btn" data-category="regular">Regular</button>
+            <button class="tab-btn" data-category="lunch">Lunch</button>
+            <button class="tab-btn" data-category="snacks">Snacks</button>
+            <button class="tab-btn" data-category="dessert">Dessert</button>
+            <button class="tab-btn" data-category="beverages">Beverages</button>
+        </div>
+        
+        <div class="menu-items">
+            <!-- Regular Items -->
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Breakfast-platter.png" alt="Healthy Breakfast">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Healthy Breakfast Platter</h3>
+                        <span>Rs:800</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>A nutritious start to your day with fresh fruits, yogurt, granola, and whole grain toast.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Marinated-Burger.jpg" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Classic Vinegar Burger</h3>
+                        <span>Rs:900</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Our signature burger with special vinegar-infused sauce, fresh veggies, and premium beef patty.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/beef.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Spicy Mongolian Beef</h3>
+                        <span>Rs:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Spicy Mongolian Beef is a savory stir-fry made with tender beef slices cooked in a bold soy, garlic, and chili sauce.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/fish.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>spicy fish curry</h3>
+                        <span>Rs:1100</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Spicy Fish Curry is a bold and aromatic dish made with tender fish simmered in a rich, spiced gravy.</p>
+                    </div>
+                </div>
+            </div>
+             <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/baked.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Baked Honey Mustard Chicken</h3>
+                        <span>Rs:1200</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Baked Honey Mustard Chicken is made with juicy chicken pieces glazed in a sweet and tangy honey mustard sauce.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/overhead-view.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Marry Me "Chicken" Pasta </h3>
+                        <span>Rs:800</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Marry Me Chicken Pasta features tender chicken in a creamy, sun-dried tomato and garlic parmesan sauce.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/prawn.jpg" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Prawn karahi</h3>
+                        <span>Rs:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Prawn Karahi is a flavorful Pakistani curry made with prawns cooked in a spicy tomato-based gravy.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/maxican.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Mexican Rice </h3>
+                        <span>Rs:700</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Egg Fried Rice is a simple yet satisfying dish made with fluffy rice, scrambled eggs, and savory soy sauce.</p>
+                    </div>
+                </div>
+            </div>
+
+             <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/pizza.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Air Fryer Pizza </h3>
+                        <span>Rs:1100</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Air Fryer Pizza is a quick and crispy way to enjoy homemade or store-bought pizza in minutes.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Spaghetti-and-Meatballs.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Italian Spaghetti Sauce with Meatballs </h3>
+                        <span>Rs:1400</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Italian Spaghetti Sauce with Meatballs features rich, slow-simmered tomato sauce paired with juicy.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-item" data-category="regular">
+                <div class="menu-item-img">
+                    <img src="../assest/images/stew.png" alt="Burger">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Hearty Beef Stew </h3>
+                        <span>Rs:1200</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Hearty Beef Stew is a warm, comforting dish filled with tender beef, potatoes, and vegetables in a rich, savory broth.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lunch Items -->
+
+            <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Grilled-Sirloin-Steak.png" alt="Steak">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Grilled Sirloin Steak</h3>
+                        <span>RS:1300</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Premium cut sirloin steak grilled to perfection, served with roasted vegetables and mashed potatoes.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/garlicpasta.png" alt="Pasta">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Creamy Garlic Pasta</h3>
+                        <span>RS:1500</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Al dente pasta tossed in a rich garlic cream sauce with mushrooms and parmesan.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/shawarma.png" alt="Pasta">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Chicken Shawarma Sheet-Pan</h3>
+                        <span>RS:800</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Juicy marinated chicken roasted on a sheet pan with onions and spices.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/chilli-paneer.png" alt="Pasta">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Chilli panner</h3>
+                        <span>RS:900</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Crispy paneer cubes tossed in a spicy chili-garlic sauce with bell peppers and onions.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/lobster roll.png" alt="Pasta">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Lobster Roll</h3>
+                        <span>RS:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Classic New England-style lobster roll with tender lobster meat tossed in a light mayo dressing.</p>
+                    </div>
+                </div>
+            </div>
+            
+             <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/white-wine-mushroom.+.jpg" alt="Pasta">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Mushrooms in White wine vinegar sauce</h3>
+                        <span>RS:1200</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Sautéed mushrooms simmered in a tangy white wine vinegar sauce with garlic and herbs.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/mutton.png" alt="Pasta">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>mutton leg roasted</h3>
+                        <span>RS:1400</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Mutton leg roast is a tender, juicy whole leg of lamb marinated with spices and slow-roasted to perfection.</p>
+                    </div>
+                </div>
+            </div>
+            
+             <div class="menu-item" data-category="lunch">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Honey-chilli-chicken.png" alt="Pasta">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>chilli chicken</h3>
+                        <span>RS:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Chilli Chicken is a spicy Indo-Chinese dish made with crispy fried chicken tossed in a tangy chili-garlic sauce.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Snacks -->
+            <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/spicy-loaded-nachos-hero.png" alt="Nachos">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Loaded Nachos</h3>
+                        <span>RS:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Crispy tortilla chips topped with melted cheese, jalapeños, salsa, guacamole, and sour cream.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/spring rolls.png" alt="Spring Rolls">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Crispy Spring Rolls</h3>
+                        <span>RS:500</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Golden fried spring rolls filled with vegetables and served with sweet chili sauce.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/sandwich.jpg" alt="Spring Rolls">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Club sandwich</h3>
+                        <span>RS:900</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>A Club Sandwich is a classic triple-layered sandwich filled with roasted chicken or turkey, crispy bacon, lettuce, tomato, and mayo.</p>
+                    </div>
+                </div>
+            </div>
+            
+             <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/zinger.png" alt="Spring Rolls">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Zinger burger</h3>
+                        <span>RS:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Zinger Burger is a crispy, spicy fried chicken fillet served in a soft bun with lettuce, mayo, and cheese.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/paanipuri.png" alt="Spring Rolls">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Pani puri</h3>
+                        <span>RS:600</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Pani Puri is a popular Indian street snack featuring crispy hollow puris filled with spicy, tangy water, potatoes, and chutneys.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/fries.jpg" alt="Spring Rolls">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Loaded cheese frise</h3>
+                        <span>RS:900</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Loaded Cheese Fries are crispy French fries topped with melted cheese, jalapeños, and savory sauces.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Veg-Cutlet.png" alt="Spring Rolls">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Veg cutlet</h3>
+                        <span>RS:600</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Veg Cutlet is a crispy, golden patty made with mashed vegetables, spices, and breadcrumbs.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="menu-item" data-category="snacks">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Pakora.png" alt="Spring Rolls">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Mum's pakora</h3>
+                        <span>RS:500</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Crispy, golden, and full of love — a nostalgic favorite perfect with chai.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Desserts -->
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/lava cakee.png" alt="Chocolate Cake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Chocolate Lava Cake</h3>
+                        <span>RS:1200</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Warm chocolate cake with a molten center, served with vanilla ice cream.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/chesse cake.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>New York Cheesecake</h3>
+                        <span>RS:1100</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Creamy classic cheesecake with a graham cracker crust and berry compote.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/caramel.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Caramel-Topped Ice Cream Dessert</h3>
+                        <span>RS:900</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Caramel-Topped Ice Cream Dessert features creamy scoops of ice cream drizzled with rich, golden caramel sauce.</p>
+                    </div>
+                </div>
+            </div>
+             <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Eggless-Chocolate.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Chocolate Biscuit Pudding</h3>
+                        <span>RS:599</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Chocolate Biscuit Pudding is a no-bake dessert made by layering biscuits with creamy chocolate sauce.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/chocolate-cake.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Dark chocolate cake</h3>
+                        <span>RS:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Dark Chocolate Cake is a rich, moist dessert made with deep cocoa and dark chocolate.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/brownie.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Sizzling Brownie with Ice Cream</h3>
+                        <span>RS:1600</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Warm, fudgy brownie served on a sizzling plate, topped with a scoop of vanilla ice cream.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Muffins.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Muffins </h3>
+                        <span>RS:500</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Soft, moist, and fluffy baked treats, often filled with fruits, nuts, or chocolate chips.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/pumpkin roll.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Pumpkin rolls</h3>
+                        <span>RS:700</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Soft and spiced pumpkin cake rolled with a sweet cream cheese filling.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="dessert">
+                <div class="menu-item-img">
+                    <img src="../assest/images/caramel-bread-pudding.png" alt="Cheesecake">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Pudding</h3>
+                        <span>RS:700</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Smooth and creamy dessert made with milk, sugar, and thickening agents like eggs or cornstarch.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Beverages -->
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Signature-Brew-Photo.png" alt="Coffee">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Signature Cold Brew</h3>
+                        <span>RS:1000</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Smooth cold brew coffee with notes of chocolate and caramel.</p>
+                    </div>
+                </div>
+            </div>
+             
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/water.png" alt="Coffee">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>mineral water</h3>
+                        <span>RS:400</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Pure, refreshing, and great for hydration and maintaining electrolyte balance.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/lemon.png" alt="Coffee">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>lemon juice</h3>
+                        <span>RS:800</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Refreshing and rich in vitamin C — perfect for detox, cooling, or flavoring dishes.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/mango.png" alt="Coffee">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>mango shake</h3>
+                        <span>RS:900</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Sweet, tropical, and refreshing — a summer favorite packed with flavor and nutrients.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/banana.png" alt="Coffee">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Banana shake</h3>
+                        <span>RS:900</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Banana shake is a smooth and creamy drink made with ripe bananas, milk, and a touch of sugar or honey.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Fruit-Juice.png" alt="Coffee">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Fruit juice</h3>
+                        <span>RS:699</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Fruit juice is a natural, refreshing beverage made by extracting liquid from fresh fruits.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Brownie-Milkshake.png" alt="Coffee">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Brownie shake</h3>
+                        <span>RS:1100</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Brownie Shake is a rich and indulgent drink made by blending chocolate brownies with milk, ice cream, and chocolate syrup.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-item" data-category="beverages">
+                <div class="menu-item-img">
+                    <img src="../assest/images/Tropical-Smoothie.png" alt="Smoothie">
+                </div>
+                <div class="menu-item-content">
+                    <div class="menu-item-title">
+                        <h3>Tropical Smoothie</h3>
+                        <span>RS:799</span>
+                    </div>
+                    <div class="menu-item-desc">
+                        <p>Refreshing blend of mango, pineapple, banana, and coconut milk.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery Section -->
+    <section id="gallery">
+        <div class="section-title">
+            <h2>Our Gallery</h2>
+            <p>A visual journey through our culinary world</p>
+        </div>
+        
+        <div class="gallery-container">
+            <div class="gallery-item">
+                <img src="../assest/images/vector.jpg" alt="Restaurant Dish">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/istockphoto.jpg" alt="Restaurant Interior">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/image-of-sketch-gallery.png" alt="Steak Dish">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/premium_photo.png" alt="Burger">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/hands-food.png" alt="Pasta">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/gallery.png" alt="Dessert">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/desserts.png" alt="Cheesecake">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/collection.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/SHF_home.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/drink.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/candle.jpg" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/light.jpg" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/dinner.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+             <div class="gallery-item">
+                <img src="../assest/images/autumn_dinner_party.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/Candlelight-Dinner-Ideas-Lahore.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/blog-2.jpg" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+             <div class="gallery-item">
+                <img src="../assest/images/chicken-bites.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+            <div class="gallery-item">
+                <img src="../assest/images/haim-new.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+             <div class="gallery-item">
+                <img src="../assest/images/main.png" alt="Coffee">
+                <div class="gallery-overlay">
+                    <i class="fas fa-search-plus"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Lightbox -->
+    <div class="lightbox">
+        <div class="lightbox-content">
+            <span class="close-lightbox">&times;</span>
+            <img src="" alt="Lightbox Image">
+            <div class="lightbox-nav">
+                <button class="prev-btn"><i class="fas fa-chevron-left"></i></button>
+                <button class="next-btn"><i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Awards Section -->
+    <section id="awards">
+        <div class="section-title">
+            <h2>Our Awards & Recognitions</h2>
+            <p>Celebrating excellence in culinary arts</p>
+        </div>
+        
+        <div class="awards-container">
+            <div class="award-card">
+                <div class="award-icon">
+                    <i class="fas fa-award"></i>
+                </div>
+                <h3>Best Restaurant Chain 2023</h3>
+                <p>Awarded by Culinary Excellence Association for outstanding quality and service across all branches.</p>
+            </div>
+            
+            <div class="award-card">
+                <div class="award-icon">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <h3>Innovative Menu Award</h3>
+                <p>Recognized for our 72 rotating menus that showcase culinary diversity and creativity.</p>
+            </div>
+            
+            <div class="award-card">
+                <div class="award-icon">
+                    <i class="fas fa-medal"></i>
+                </div>
+                <h3>Customer Choice Award</h3>
+                <p>Voted by customers as their favorite dining experience for 5 consecutive years.</p>
+            </div>
+            
+            <div class="award-card">
+                <div class="award-icon">
+                    <i class="fas fa-star"></i>
+                </div>
+                <h3>5-Star Hygiene Rating</h3>
+                <p>Achieved by all our branches for maintaining the highest standards of cleanliness.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Catering Section -->
+    <section id="catering">
+        <div class="section-title">
+            <h2>Catering Services</h2>
+            <p>Bring the Vinegar Food experience to your event</p>
+        </div>
+        
+        <div class="catering-content">
+            <div class="catering-image">
+                <img src="https://images.unsplash.com/photo-1555244162-803834f70033?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80" alt="Catering Service">
+            </div>
+            <div class="catering-text">
+                <h3>Professional Catering for All Occasions</h3>
+                <p>Whether it's a corporate event, wedding, birthday party, or any special occasion, our catering services bring the same quality and diversity of our restaurant menus to your venue.</p>
+                <p>With our extensive experience serving events of all sizes, we can customize menus to suit your preferences, dietary requirements, and budget.</p>
+                
+                <div class="catering-features">
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-utensils"></i>
+                        </div>
+                        <div class="feature-text">
+                            <h4>Custom Menus</h4>
+                            <p>Tailored selections from our 240,000+ delicacies</p>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="feature-text">
+                            <h4>Any Group Size</h4>
+                            <p>From intimate gatherings to large-scale events</p>
+                        </div>
+                    </div>
+                    
+                    <div class="feature-item">
+                        <div class="feature-icon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <div class="feature-text">
+                            <h4>Nationwide Service</h4>
+                            <p>Available at all our 1000+ branch locations</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <a href="#contact" class="btn">Request a Quote</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Recipe of the Month -->
+    <section id="recipe">
+        <div class="section-title">
+            <h2>Recipe of the Month</h2>
+            <p>Try our signature dish at home</p>
+        </div>
+        
+        <div class="recipe-container">
+            <div class="recipe-image">
+                <img src="../assest/images/Pasta.png" alt="Signature Pasta">
+            </div>
+            <div class="recipe-content">
+                <h3>Vinegar's Signature Pasta Primavera</h3>
+                <p>This month, we're sharing the recipe for our most requested pasta dish - a vibrant, fresh take on pasta primavera with our special vinegar-infused twist that makes it uniquely Vinegar.</p>
+                
+                <div class="recipe-ingredients">
+                    <h4>Ingredients:</h4>
+                    <ul>
+                        <li>400g fettuccine pasta</li>
+                        <li>2 tbsp olive oil</li>
+                        <li>3 cloves garlic, minced</li>
+                        <li>1 cup cherry tomatoes, halved</li>
+                        <li>1 zucchini, sliced</li>
+                        <li>1 yellow squash, sliced</li>
+                        <li>1 red bell pepper, sliced</li>
+                        <li>1/2 cup broccoli florets</li>
+                        <li>1/4 cup balsamic vinegar</li>
+                        <li>1/4 cup vegetable broth</li>
+                        <li>1/4 cup heavy cream</li>
+                        <li>1/2 cup grated parmesan</li>
+                        <li>Salt and pepper to taste</li>
+                        <li>Fresh basil for garnish</li>
+                    </ul>
+                </div>
+                
+                <div class="recipe-steps">
+                    <h4>Instructions:</h4>
+                    <ol>
+                        <li>Cook pasta according to package instructions. Reserve 1/2 cup pasta water, then drain.</li>
+                        <li>Heat olive oil in a large skillet over medium heat. Add garlic and sauté for 30 seconds until fragrant.</li>
+                        <li>Add all vegetables and sauté for 5-6 minutes until tender-crisp.</li>
+                        <li>Pour in balsamic vinegar and let it reduce for 1 minute.</li>
+                        <li>Add vegetable broth and heavy cream, stir to combine.</li>
+                        <li>Toss in cooked pasta and parmesan cheese. Add reserved pasta water as needed to create a silky sauce.</li>
+                        <li>Season with salt and pepper to taste.</li>
+                        <li>Garnish with fresh basil and serve immediately.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact">
+        <div class="section-title">
+            <h2>Contact Us</h2>
+            <p>We'd love to hear from you</p>
+        </div>
+        
+        <div class="contact-container">
+            <div class="contact-info">
+                <h3>Get in Touch</h3>
+                <p>Have questions about our menu, want to make a reservation, or need catering services? Reach out to us through any of these channels or visit one of our 1000+ branches nationwide.</p>
+                
+                <div class="contact-details">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <div class="contact-text">
+                            <h4>Headquarters</h4>
+                            <p>123 Culinary Avenue, Foodie City, FC 12345</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-phone-alt"></i>
+                        </div>
+                        <div class="contact-text">
+                            <h4>Phone</h4>
+                            <p>+1 (800) 555-VINE (8463)</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div class="contact-text">
+                            <h4>Email</h4>
+                            <p>info@vinegarfood.com</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="contact-text">
+                            <h4>Opening Hours</h4>
+                            <p>Monday-Sunday: 8:00 AM - 11:00 PM</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <h4>Follow Us</h4>
+                <div class="social-links">
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-instagram"></i></a>
+                    <a href="#"><i class="fab fa-pinterest"></i></a>
+                    <a href="#"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+            
+            <div class="contact-form">
+                <form id="contactForm">
+                    <div class="form-group">
+                        <label for="name">Your Name</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" name="phone">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="subject">Subject</label>
+                        <select id="subject" name="subject">
+                            <option value="general">General Inquiry</option>
+                            <option value="reservation">Reservation</option>
+                            <option value="catering">Catering Services</option>
+                            <option value="feedback">Feedback</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="message">Your Message</label>
+                        <textarea id="message" name="message" required></textarea>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">Send Message</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Map -->
+        <div id="map"></div>
+    </section>
+
+    <!-- Feedback Section -->
+    <section id="feedback">
+        <div class="section-title">
+            <h2>Feedback</h2>
+            <p>Help us improve your dining experience</p>
+        </div>
+        
+        <div class="contact-container">
+            <div class="contact-info">
+                <h3>We Value Your Opinion</h3>
+                <p>Your feedback helps us maintain our high standards and continue improving. Whether you have a suggestion, compliment, or concern, we want to hear from you.</p>
+                
+                <div class="contact-details">
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-comment-alt"></i>
+                        </div>
+                        <div class="contact-text">
+                            <h4>Quick Feedback</h4>
+                            <p>For immediate concerns during your visit, please ask to speak with a manager.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="contact-item">
+                        <div class="contact-icon">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="contact-text">
+                            <h4>Rate Your Experience</h4>
+                            <p>Visit our social media pages to rate and review your recent visit.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="contact-form">
+                <form id="feedbackForm">
+                    <div class="form-group">
+                        <label for="fb-name">Your Name</label>
+                        <input type="text" id="fb-name" name="name">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="fb-email">Email Address</label>
+                        <input type="email" id="fb-email" name="email">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="fb-branch">Branch Visited</label>
+                        <input type="text" id="fb-branch" name="branch" placeholder="Location/City">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="fb-type">Feedback Type</label>
+                        <select id="fb-type" name="type">
+                            <option value="compliment">Compliment</option>
+                            <option value="suggestion">Suggestion</option>
+                            <option value="complaint">Complaint</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="fb-message">Your Feedback</label>
+                        <textarea id="fb-message" name="message" required></textarea>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn">Submit Feedback</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-container">
+            <div class="footer-col">
+                <h3>Vinegar Food</h3>
+                <p>The flagship brand of JADONS Ltd, serving culinary excellence across the nation with 72 rotating menus and 240,000 delicacies.</p>
+                <div class="social-links">
+                    <a href="#"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                    <a href="#"><i class="fab fa-instagram"></i></a>
+                    <a href="#"><i class="fab fa-pinterest"></i></a>
+                </div>
+            </div>
+            
+            <div class="footer-col">
+                <h3>Quick Links</h3>
+                <ul class="footer-links">
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#about">About Us</a></li>
+                    <li><a href="#meals">Our Menu</a></li>
+                    <li><a href="#gallery">Gallery</a></li>
+                    <li><a href="#awards">Awards</a></li>
+                    <li><a href="#catering">Catering</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-col">
+                <h3>Menu Categories</h3>
+                <ul class="footer-links">
+                    <li><a href="#regular">Regular</a></li>
+                    <li><a href="#lunch">Lunch</a></li>
+                    <li><a href="#snacks">Snacks</a></li>
+                    <li><a href="#dessert">Dessert</a></li>
+                    <li><a href="#beverages">Beverages</a></li>
+                    <li><a href="#recipe">Recipe of the Month</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-col">
+                <h3>Contact Info</h3>
+                <div class="footer-contact-item">
+                    <div class="footer-contact-icon">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <p>123 Culinary Avenue, Foodie City, FC 12345</p>
+                </div>
+                <div class="footer-contact-item">
+                    <div class="footer-contact-icon">
+                        <i class="fas fa-phone-alt"></i>
+                    </div>
+                    <p>+1 (800) 555-VINE (8463)</p>
+                </div>
+                <div class="footer-contact-item">
+                    <div class="footer-contact-icon">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <p>info@vinegarfood.com</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer-bottom">
+            <p>&copy; 2023 Vinegar Food Restaurant. All Rights Reserved. A JADONS Ltd Brand.</p>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <div class="back-to-top">
+        <i class="fas fa-arrow-up"></i>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script>
+        // Mobile Navigation
+        const hamburger = document.querySelector('.hamburger');
+        const navLinks = document.querySelector('.nav-links');
+        const dropdowns = document.querySelectorAll('.dropdown');
+
+        hamburger.addEventListener('click', () => {
+            navLinks.classList.toggle('active');
+            hamburger.innerHTML = navLinks.classList.contains('active') ? 
+                '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+        });
+
+        dropdowns.forEach(dropdown => {
+            const link = dropdown.querySelector('a');
+            link.addEventListener('click', (e) => {
+                if (window.innerWidth <= 768) {
+                    e.preventDefault();
+                    dropdown.classList.toggle('active');
+                }
+            });
+        });
+
+        // Sticky Navigation
+        window.addEventListener('scroll', () => {
+            const navbar = document.querySelector('.navbar');
+            navbar.classList.toggle('scrolled', window.scrollY > 0);
+        });
+
+        // Menu Tab Filtering
+        const tabBtns = document.querySelectorAll('.tab-btn');
+        const menuItems = document.querySelectorAll('.menu-item');
+
+        tabBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Remove active class from all buttons
+                tabBtns.forEach(btn => btn.classList.remove('active'));
+                // Add active class to clicked button
+                btn.classList.add('active');
+                
+                const category = btn.getAttribute('data-category');
+                
+                menuItems.forEach(item => {
+                    if (category === 'all' || item.getAttribute('data-category') === category) {
+                        item.style.display = 'block';
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Gallery Lightbox
+        const galleryItems = document.querySelectorAll('.gallery-item');
+        const lightbox = document.querySelector('.lightbox');
+        const lightboxImg = document.querySelector('.lightbox-content img');
+        const closeLightbox = document.querySelector('.close-lightbox');
+        const prevBtn = document.querySelector('.prev-btn');
+        const nextBtn = document.querySelector('.next-btn');
+        
+        let currentImageIndex = 0;
+        const images = Array.from(galleryItems).map(item => 
+            item.querySelector('img').getAttribute('src'));
+        
+        galleryItems.forEach((item, index) => {
+            item.addEventListener('click', () => {
+                currentImageIndex = index;
+                lightboxImg.setAttribute('src', images[currentImageIndex]);
+                lightbox.style.display = 'flex';
+                document.body.style.overflow = 'hidden';
+            });
+        });
+        
+        closeLightbox.addEventListener('click', () => {
+            lightbox.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        });
+        
+        lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) {
+                lightbox.style.display = 'none';
+                document.body.style.overflow = 'auto';
+            }
+        });
+        
+        prevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+            lightboxImg.setAttribute('src', images[currentImageIndex]);
+        });
+        
+        nextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            currentImageIndex = (currentImageIndex + 1) % images.length;
+            lightboxImg.setAttribute('src', images[currentImageIndex]);
+        });
+        
+        // Keyboard navigation for lightbox
+        document.addEventListener('keydown', (e) => {
+            if (lightbox.style.display === 'flex') {
+                if (e.key === 'Escape') {
+                    lightbox.style.display = 'none';
+                    document.body.style.overflow = 'auto';
+                } else if (e.key === 'ArrowLeft') {
+                    currentImageIndex = (currentImageIndex - 1 + images.length) % images.length;
+                    lightboxImg.setAttribute('src', images[currentImageIndex]);
+                } else if (e.key === 'ArrowRight') {
+                    currentImageIndex = (currentImageIndex + 1) % images.length;
+                    lightboxImg.setAttribute('src', images[currentImageIndex]);
+                }
+            }
+        });
+
+        // Smooth Scrolling for Navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    window.scrollTo({
+                        top: targetElement.offsetTop - 80,
+                        behavior: 'smooth'
+                    });
+                    
+                    // Close mobile menu if open
+                    if (navLinks.classList.contains('active')) {
+                        navLinks.classList.remove('active');
+                        hamburger.innerHTML = '<i class="fas fa-bars"></i>';
+                    }
+                }
+            });
+        });
+
+        // Back to Top Button
+        const backToTopBtn = document.querySelector('.back-to-top');
+        
+        window.addEventListener('scroll', () => {
+            if (window.pageYOffset > 300) {
+                backToTopBtn.classList.add('active');
+            } else {
+                backToTopBtn.classList.remove('active');
+            }
+        });
+        
+        backToTopBtn.addEventListener('click', () => {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+
+        // Form Submission
+        const contactForm = document.getElementById('contactForm');
+        const feedbackForm = document.getElementById('feedbackForm');
+        
+        contactForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('Thank you for your message! We will get back to you soon.');
+            contactForm.reset();
+        });
+        
+        feedbackForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('Thank you for your feedback! We appreciate your input.');
+            feedbackForm.reset();
+        });
+
+        // Map Initialization
+        function initMap() {
+            // Coordinates for the headquarters (example coordinates)
+            const headquarters = { lat: 40.7128, lng: -74.0060 };
+            
+            // Create the map
+            const map = L.map('map').setView(headquarters, 15);
+            
+            // Add the tile layer (OpenStreetMap)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            
+            // Add a marker
+            L.marker(headquarters).addTo(map)
+                .bindPopup('<b>Vinegar Food Headquarters</b><br>123 Culinary Avenue, Foodie City')
+                .openPopup();
+        }
+        
+        // Initialize the map when the page loads
+        window.addEventListener('load', initMap);
+
+        // Scroll Animation
+        const animateElements = document.querySelectorAll('.animate');
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('show');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.1
+        });
+        
+        animateElements.forEach(el => {
+            observer.observe(el);
+        });
+    </script>
+</body>
+</html>
